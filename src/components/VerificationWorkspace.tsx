@@ -274,6 +274,14 @@ export function VerificationWorkspace({
     e.preventDefault();
     if (!record) return;
 
+    if (detailStatus === 'Incorrect' && !hasBankFieldChanges) {
+      setSubmitFeedback({
+        type: 'error',
+        text: 'Update at least one field in Bank Passbook & Account Information before saving.',
+      });
+      return;
+    }
+
     const errors = validateBankVerificationForm(detailStatus, bankFields);
     setValidationErrors(errors);
 
@@ -328,6 +336,20 @@ export function VerificationWorkspace({
   };
 
   const isBankEditable = detailStatus === 'Incorrect';
+  const hasBankFieldChanges = Boolean(
+    record &&
+      (bankFields.bankName.trim().toUpperCase() !==
+        record.bankName.trim().toUpperCase() ||
+        bankFields.branchName.trim().toUpperCase() !==
+          record.branchName.trim().toUpperCase() ||
+        bankFields.accountNumber.trim() !== record.accountNumber.trim() ||
+        bankFields.ifscCode.trim().toUpperCase() !==
+          record.ifscCode.trim().toUpperCase() ||
+        bankFields.passbookName.trim().toUpperCase() !==
+          record.passbookName.trim().toUpperCase())
+  );
+  const isSaveDisabled =
+    isSubmitting || !detailStatus || (isBankEditable && !hasBankFieldChanges);
   const accountDigitsCount = bankFields.accountNumber.trim().length;
   const isAccountValid = ACCOUNT_NUMBER_REGEX.test(bankFields.accountNumber.trim());
   const isIfscValid = IFSC_REGEX.test(bankFields.ifscCode.trim());
@@ -856,7 +878,7 @@ export function VerificationWorkspace({
           {/* Form Submission & Feedback Footer */}
           <div className="p-6 bg-slate-50/70 rounded-b-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex-1">
-              {submitFeedback && (
+              {submitFeedback ? (
                 <div
                   role={submitFeedback.type === 'error' ? 'alert' : 'status'}
                   className={`inline-flex items-start gap-2 text-sm font-medium ${
@@ -878,7 +900,11 @@ export function VerificationWorkspace({
                   )}
                   <span>{submitFeedback.text}</span>
                 </div>
-              )}
+              ) : isBankEditable && !hasBankFieldChanges ? (
+                <p className="text-xs font-medium text-amber-700">
+                  Update at least one field in Bank Passbook &amp; Account Information to enable saving.
+                </p>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -886,8 +912,8 @@ export function VerificationWorkspace({
                 <button
                   type="button"
                   onClick={handleResetEdits}
-                  disabled={isSubmitting}
-                  className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                  disabled={isSubmitting || !hasBankFieldChanges}
+                  className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Reset Changes
                 </button>
@@ -895,7 +921,7 @@ export function VerificationWorkspace({
 
               <button
                 type="submit"
-                disabled={isSubmitting || !detailStatus}
+                disabled={isSaveDisabled}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-800 rounded-lg hover:bg-blue-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 {isSubmitting ? (
