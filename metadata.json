@@ -1,0 +1,6 @@
+{
+  "name": "Bank Account Update",
+  "description": "Employee EHRMS lookup and bank account verification portal backed by Google Sheets and Google Apps Script.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
